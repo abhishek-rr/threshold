@@ -1,0 +1,90 @@
+#threshold-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: #0f0f0f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2147483647;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+#threshold-overlay * {
+  box-sizing: border-box;
+}
+
+#threshold-card {
+  background: #1a1a2e;
+  border: 1px solid #2a2a4a;
+  border-radius: 16px;
+  padding: 48px;
+  text-align: center;
+  max-width: 420px;
+  width: 90%;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+#threshold-card h1 {
+  color: #e0e0e0;
+  font-size: 18px;
+  font-weight: 500;
+  margin: 0 0 8px 0;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+#threshold-card .subtitle {
+  color: #666;
+  font-size: 13px;
+  margin: 0 0 36px 0;
+}
+
+#threshold-question {
+  color: #ffffff;
+  font-size: 36px;
+  font-weight: 700;
+  margin: 0 0 32px 0;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+#threshold-input {
+  width: 100%;
+  padding: 14px 20px;
+  font-size: 24px;
+  text-align: center;
+  background: #0f0f1a;
+  border: 2px solid #2a2a4a;
+  border-radius: 10px;
+  color: #ffffff;
+  outline: none;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  transition: border-color 0.2s;
+}
+
+#threshold-input:focus {
+  border-color: #4a4a8a;
+}
+
+#threshold-input.wrong {
+  border-color: #ff4444;
+  animation: shake 0.4s ease;
+}
+
+#threshold-input.correct {
+  border-color: #44ff88;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+
+#threshold-hint {
+  color: #555;
+  font-size: 12px;
+  margin: 16px 0 0 0;
+}
