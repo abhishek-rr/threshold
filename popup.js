@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const input = document.getElementById("new-site");
   const addBtn = document.getElementById("add-btn");
   const usageText = document.getElementById("usage-text");
+  const unlockText = document.getElementById("unlock-text");
   const usageBar = document.getElementById("usage-bar-fill");
   const usageSection = document.getElementById("usage");
 
@@ -26,6 +27,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const used = Math.round(state.secondsUsed / 60);
       const limit = Math.round(state.limitSeconds / 60);
       usageText.textContent = `${used} of ${limit} min used today`;
+      unlockText.textContent =
+        state.unlocksLeft === 0
+          ? "No unlocks left. Blocked until midnight."
+          : `${state.unlocksLeft} of ${state.unlockLimit} unlocks left today`;
       usageBar.style.width =
         Math.min(100, (state.secondsUsed / state.limitSeconds) * 100) + "%";
       usageSection.classList.toggle("over-limit", state.overLimit);

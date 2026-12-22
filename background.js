@@ -1,5 +1,6 @@
 const DEFAULT_SITES = ["youtube.com"];
 const DAILY_LIMIT_SECONDS = 30 * 60;
+const DAILY_UNLOCK_LIMIT = 5;
 
 // A single tick can never credit more than this, so a sleeping laptop or a
 // long-suspended tab cannot dump hours into the day's total at once.
@@ -28,6 +29,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message?.type === "THRESHOLD_UNLOCK") {
+    spendUnlock().then(({ granted, usage }) =>
+      sendResponse({ ...toState(usage), granted })
+    );
+    return true;
+  }
+
+  if (message?.type === "THRESHOLD_BLOCK" && sender.tab) {
+    // Leaving the site, rather than covering it, also stops any video or audio.
+    const page = chrome.runtime.getURL("blocked.html");
+    chrome.tabs
+      .update(sender.tab.id, { url: `${page}?url=${encodeURIComponent(sender.url)}` })
+      .catch((e) => console.error("Threshold: failed to block tab", e));
+  }
+
   return false;
 });
 
@@ -36,6 +52,8 @@ function toState(usage) {
     secondsUsed: usage.seconds,
     limitSeconds: DAILY_LIMIT_SECONDS,
     overLimit: usage.seconds >= DAILY_LIMIT_SECONDS,
+    unlockLimit: DAILY_UNLOCK_LIMIT,
+    unlocksLeft: Math.max(0, DAILY_UNLOCK_LIMIT - usage.unlocks),
   };
 }
 
@@ -52,26 +70,39 @@ async function readUsage() {
   const { usage } = await chrome.storage.local.get({ usage: null });
 
   if (!usage || usage.date !== today) {
-    return { date: today, seconds: 0 };
+    return { date: today, seconds: 0, unlocks: 0 };
   }
 
-  return usage;
+  // Usage saved before the unlock limit existed has no count.
+  return { ...usage, unlocks: usage.unlocks ?? 0 };
 }
 
-async function addTime(seconds) {
-  const credited = Math.min(Math.max(Math.round(seconds) || 0, 0), MAX_TICK_SECONDS);
-  const usage = await readUsage();
+// Tabs report in independently, so updates run one at a time. Otherwise two
+// overlapping read-then-write cycles could lose an unlock.
+let pendingUpdate = Promise.resolve();
 
-  if (credited === 0) {
-    // Still write through, so a day rollover is persisted the first time a
-    // tab reports in after midnight.
+function updateUsage(change) {
+  const result = pendingUpdate.then(async () => {
+    const usage = change(await readUsage());
     await chrome.storage.local.set({ usage });
     return usage;
-  }
+  });
+  pendingUpdate = result.catch(() => {});
+  return result;
+}
 
-  const updated = { date: usage.date, seconds: usage.seconds + credited };
-  await chrome.storage.local.set({ usage: updated });
-  return updated;
+async function spendUnlock() {
+  let granted = false;
+  const usage = await updateUsage((current) => {
+    granted = current.unlocks < DAILY_UNLOCK_LIMIT;
+    return granted ? { ...current, unlocks: current.unlocks + 1 } : current;
+  });
+  return { granted, usage };
+}
+
+function addTime(seconds) {
+  const credited = Math.min(Math.max(Math.round(seconds) || 0, 0), MAX_TICK_SECONDS);
+  return updateUsage((usage) => ({ ...usage, seconds: usage.seconds + credited }));
 }
 
 async function registerContentScripts(sites) {

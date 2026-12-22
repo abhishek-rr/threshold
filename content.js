@@ -1,13 +1,23 @@
 (() => {
   const SESSION_KEY = "threshold_passed_" + window.location.hostname;
   const TICK_MS = 15000;
-  const FALLBACK_STATE = { secondsUsed: 0, limitSeconds: 1800, overLimit: false };
+  const FALLBACK_STATE = {
+    secondsUsed: 0,
+    limitSeconds: 1800,
+    overLimit: false,
+    unlocksLeft: null, // unknown; the service worker still enforces the limit
+  };
 
   // Timestamp the current visible stretch started, or null while the tab is
   // hidden and nothing should be counted.
   let lastTick = null;
 
-  start();
+  // Chrome can load a page in the background before it is actually opened.
+  if (document.prerendering) {
+    document.addEventListener("prerenderingchange", start, { once: true });
+  } else {
+    start();
+  }
 
   async function start() {
     if (sessionStorage.getItem(SESSION_KEY)) {
@@ -18,7 +28,37 @@
     }
 
     document.documentElement.style.overflow = "hidden";
-    showGate(await requestState({ type: "THRESHOLD_GET_STATE" }));
+    const state = await requestState({ type: "THRESHOLD_GET_STATE" });
+    if (state.unlocksLeft === 0) {
+      block();
+    } else {
+      showGate(state);
+    }
+  }
+
+  // Out of unlocks: cover the page, then have the service worker swap the tab
+  // to blocked.html. The cover stays if the tab cannot be moved.
+  function block() {
+    document.getElementById("threshold-overlay")?.remove();
+
+    const overlay = document.createElement("div");
+    overlay.id = "threshold-overlay";
+
+    const card = document.createElement("div");
+    card.id = "threshold-card";
+
+    const title = document.createElement("h1");
+    title.textContent = "Blocked for today";
+
+    const subtitle = document.createElement("p");
+    subtitle.className = "subtitle";
+    subtitle.textContent = "You have used all of today's unlocks.";
+
+    card.append(title, subtitle);
+    overlay.appendChild(card);
+    document.documentElement.appendChild(overlay);
+
+    chrome.runtime.sendMessage({ type: "THRESHOLD_BLOCK" });
   }
 
   function showGate(state) {
@@ -70,21 +110,38 @@
 
     const hint = document.createElement("p");
     hint.id = "threshold-hint";
-    hint.textContent = "Press Enter to submit";
+    hint.textContent =
+      state.unlocksLeft === null
+        ? "Press Enter to submit"
+        : `Press Enter to submit · ${state.unlocksLeft} of ${state.unlockLimit} unlocks left today`;
 
     card.append(title, subtitle, questionEl, input, hint);
     overlay.appendChild(card);
+
+    // Set on the first correct answer, so a second Enter can't spend another unlock.
+    let solved = false;
 
     const inject = () => {
       document.documentElement.appendChild(overlay);
       input.focus();
 
       input.addEventListener("keydown", (e) => {
-        if (e.key !== "Enter") return;
+        if (e.key !== "Enter" || solved) return;
 
         if (isCorrect(input.value, answer)) {
           input.classList.add("correct");
-          setTimeout(() => {
+          solved = true;
+          setTimeout(async () => {
+            const result = await requestUnlock();
+            if (!result) {
+              hint.textContent = "Threshold did not respond. Reload the page to try again.";
+              return;
+            }
+            if (!result.granted) {
+              block();
+              return;
+            }
+
             overlay.remove();
             document.documentElement.style.overflow = "";
             sessionStorage.setItem(SESSION_KEY, "true");
@@ -185,6 +242,20 @@
         });
       } catch (e) {
         finish(null);
+      }
+    });
+  }
+
+  // No timeout here, unlike requestState: giving up early could spend an unlock
+  // without opening the page. Resolves to null if the extension is unreachable.
+  function requestUnlock() {
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage({ type: "THRESHOLD_UNLOCK" }, (response) => {
+          resolve(chrome.runtime.lastError ? null : response);
+        });
+      } catch (e) {
+        resolve(null);
       }
     });
   }
