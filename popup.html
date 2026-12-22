@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <meta charset="utf-8" />
   <style>
     body {
       width: 300px;
@@ -23,6 +24,51 @@
       color: #666;
       font-size: 11px;
       margin: 0 0 20px 0;
+    }
+
+    .usage {
+      background: #0f0f1a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 0 0 16px 0;
+    }
+
+    .usage .usage-text {
+      font-size: 12px;
+      color: #9a9ab5;
+      margin: 0 0 8px 0;
+    }
+
+    .usage #unlock-text {
+      margin: 8px 0 0 0;
+    }
+
+    .usage-bar {
+      height: 5px;
+      background: #2a2a4a;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .usage-bar-fill {
+      height: 100%;
+      width: 0;
+      background: #6a6aff;
+      border-radius: 3px;
+      transition: width 0.2s;
+    }
+
+    .usage.over-limit {
+      background: #3d0a0a;
+    }
+
+    .usage.over-limit .usage-text {
+      color: #ff8a8a;
+      font-weight: 600;
+    }
+
+    .usage.over-limit .usage-bar-fill {
+      background: #ff2020;
     }
 
     .site-list {
@@ -93,6 +139,11 @@
 <body>
   <h1>Threshold</h1>
   <p class="subtitle">Blocked sites require a math answer to enter</p>
+  <div class="usage" id="usage">
+    <p class="usage-text" id="usage-text">Loading today's usage…</p>
+    <div class="usage-bar"><div class="usage-bar-fill" id="usage-bar-fill"></div></div>
+    <p class="usage-text" id="unlock-text"></p>
+  </div>
   <ul class="site-list" id="site-list"></ul>
   <div class="add-section">
     <input type="text" id="new-site" placeholder="e.g. reddit.com" />

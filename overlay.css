@@ -88,3 +88,91 @@
   font-size: 12px;
   margin: 16px 0 0 0;
 }
+
+/* --- past the daily limit ------------------------------------------------ */
+
+#threshold-overlay.over-limit {
+  background: #2a0606;
+  animation: threshold-pulse 1.6s ease-in-out infinite;
+}
+
+#threshold-overlay.over-limit #threshold-card {
+  background: #3d0a0a;
+  border-color: #ff3b3b;
+  box-shadow: 0 0 0 1px rgba(255, 59, 59, 0.4), 0 20px 60px rgba(120, 0, 0, 0.6);
+}
+
+#threshold-overlay.over-limit #threshold-card h1,
+#threshold-overlay.over-limit #threshold-question {
+  color: #ffdede;
+}
+
+#threshold-overlay.over-limit #threshold-card .subtitle {
+  color: #ff9a9a;
+}
+
+#threshold-overlay.over-limit #threshold-input {
+  background: #260505;
+  border-color: #8a2020;
+  color: #ffffff;
+}
+
+#threshold-overlay.over-limit #threshold-input:focus {
+  border-color: #ff3b3b;
+}
+
+#threshold-overlay.over-limit #threshold-hint {
+  color: #a35c5c;
+}
+
+#threshold-warning {
+  background: #ff2020;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 0 0 28px 0;
+  animation: threshold-blare 0.9s steps(1, end) infinite;
+}
+
+#threshold-warning .headline {
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  margin: 0 0 6px 0;
+}
+
+#threshold-warning .detail {
+  color: #ffe3e3;
+  font-size: 12px;
+  margin: 0;
+}
+
+/* The frame left on the page itself for the rest of the visit. */
+#threshold-frame {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  border: 6px solid rgba(255, 32, 32, 0.85);
+  box-shadow: inset 0 0 60px rgba(255, 0, 0, 0.25);
+  pointer-events: none;
+  z-index: 2147483646;
+}
+
+@keyframes threshold-pulse {
+  0%, 100% { background: #2a0606; }
+  50% { background: #450808; }
+}
+
+@keyframes threshold-blare {
+  0%, 100% { background: #ff2020; }
+  50% { background: #8f0000; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #threshold-overlay.over-limit,
+  #threshold-warning {
+    animation: none;
+  }
+}
